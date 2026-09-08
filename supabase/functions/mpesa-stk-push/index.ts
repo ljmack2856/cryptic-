@@ -11,6 +11,14 @@ serve(async (req) => {
   }
 
   try {
+    const STK_ENABLED = Deno.env.get('MPESA_STK_ENABLED') === 'true'
+    if (!STK_ENABLED) {
+      return new Response(
+        JSON.stringify({ success: false, message: 'M-Pesa deposits are temporarily unavailable. Please check back soon.' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 503 }
+      )
+    }
+
     const body = await req.json()
     console.log('Request body received:', JSON.stringify(body))
 
