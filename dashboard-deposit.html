@@ -1,591 +1,1206 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>CryptoBitPesa — Create Deposit</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet"/>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --bg:#0d0d0d; --sidebar:#111111; --card:#161616;
-      --border:rgba(255,255,255,0.07); --gold:#f5a623; --gold-dark:#d4891a;
-      --blue:#2563eb; --text-hi:#ffffff; --text-lo:#777; --text-mid:#aaa;
-      --sidebar-w:280px; --header-h:68px;
-      --font-display:'Syne',sans-serif; --font-body:'DM Sans',sans-serif;
-    }
-    body { background:var(--bg); color:var(--text-hi); font-family:var(--font-body); min-height:100vh; display:flex; }
-    .sidebar { width:var(--sidebar-w); background:var(--sidebar); border-right:1px solid var(--border); position:fixed; top:0; left:0; bottom:0; z-index:200; display:flex; flex-direction:column; overflow-y:auto; transition:transform 0.3s; }
-    .sidebar-logo { padding:1.5rem 1.5rem 1rem; border-bottom:1px solid var(--border); flex-shrink:0; }
-    .sidebar-logo a { text-decoration:none; font-family:var(--font-display); font-size:1.1rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; }
-    .sidebar-logo .crypto{color:#fff} .sidebar-logo .fxminers{color:var(--gold)}
-    .sidebar-nav { padding:1.25rem 0; flex:1; }
-    .nav-group { margin-bottom:1.5rem; }
-    .nav-group-label { font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--gold); padding:0 1.5rem 0.6rem; }
-    .nav-link { display:flex; align-items:center; gap:0.75rem; padding:0.65rem 1.5rem; color:var(--text-mid); text-decoration:none; font-size:0.9rem; font-weight:500; transition:background 0.2s,color 0.2s; border-left:3px solid transparent; }
-    .nav-link:hover { background:rgba(245,166,35,0.06); color:var(--text-hi); }
-    .nav-link.active { color:var(--gold); border-left-color:var(--gold); background:rgba(245,166,35,0.08); }
-    .nav-link .icon { font-size:1rem; flex-shrink:0; width:20px; text-align:center; }
-    .main { margin-left:var(--sidebar-w); flex:1; display:flex; flex-direction:column; min-height:100vh; }
-    .header { height:var(--header-h); background:var(--sidebar); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 2rem; position:sticky; top:0; z-index:100; }
-    .header-left { display:flex; align-items:center; gap:1rem; }
-    .hamburger-btn { display:none; background:none; border:none; cursor:pointer; flex-direction:column; gap:4px; padding:4px; }
-    .hamburger-btn span { display:block; width:20px; height:2px; background:var(--text-hi); border-radius:2px; }
-    .lang-select { background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; padding:0.4rem 0.8rem; color:var(--text-hi); font-family:var(--font-body); font-size:0.85rem; cursor:pointer; outline:none; }
-    .header-right { display:flex; align-items:center; gap:1rem; }
-    .currency-wrap { position:relative; }
-    .currency-btn { background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; padding:0.4rem 1rem; color:var(--text-hi); font-family:var(--font-body); font-size:0.85rem; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:0.4rem; }
-    .currency-dropdown { position:absolute; top:calc(100% + 6px); right:0; background:#1a1a1a; border:1px solid var(--border); border-radius:8px; overflow:hidden; min-width:130px; box-shadow:0 8px 32px rgba(0,0,0,0.5); z-index:999; display:none; }
-    .currency-dropdown.open { display:block; }
-    .currency-opt { padding:0.65rem 1.1rem; font-size:0.875rem; color:var(--text-mid); cursor:pointer; transition:background 0.15s,color 0.15s; }
-    .currency-opt:hover { background:rgba(245,166,35,0.1); color:var(--gold); }
-    .currency-opt.selected { background:var(--gold); color:#000; font-weight:700; }
-    .user-btn { display:flex; align-items:center; gap:0.65rem; background:none; border:none; cursor:pointer; text-decoration:none; }
-    .user-avatar { width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,var(--gold),#d4891a); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:0.9rem; font-weight:800; color:#000; flex-shrink:0; }
-    .user-name { font-size:0.875rem; font-weight:600; color:var(--text-hi); }
-    .page { padding:2rem; flex:1; }
-    .page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.75rem; flex-wrap:wrap; gap:0.5rem; }
-    .page-title { font-family:var(--font-display); font-size:1.6rem; font-weight:700; }
-    .breadcrumb { font-size:0.8rem; color:var(--text-lo); display:flex; align-items:center; gap:0.4rem; }
-    .breadcrumb a { color:var(--text-lo); text-decoration:none; }
-    .breadcrumb a:hover { color:var(--gold); }
-    .breadcrumb .current { color:var(--gold); }
-    .data-table { width:100%; border-collapse:collapse; }
-    .data-table thead tr { background:var(--gold); }
-    .data-table thead th { padding:0.8rem 1rem; font-size:0.82rem; font-weight:700; color:#000; text-align:left; }
-    .data-table tbody tr { border-bottom:1px solid var(--border); transition:background 0.15s; }
-    .data-table tbody tr:hover { background:rgba(255,255,255,0.02); }
-    .data-table tbody td { padding:0.85rem 1rem; font-size:0.85rem; color:var(--text-mid); }
-    .no-data { text-align:center; padding:2.5rem 1rem; color:var(--text-lo); font-size:0.9rem; }
-    .sidebar-overlay { display:none; position:fixed; inset:0; z-index:190; background:rgba(0,0,0,0.6); }
-    .sidebar-overlay.open { display:block; }
-    .dash-footer { border-top:1px solid var(--border); padding:1rem 2rem; font-size:0.78rem; color:var(--text-lo); text-align:center; }
-    .toast { position:fixed; top:1.25rem; left:50%; transform:translateX(-50%) translateY(-80px); background:#1a1a1a; border:1px solid var(--border); color:var(--text-hi); font-size:0.875rem; font-weight:500; padding:0.75rem 1.5rem; border-radius:10px; box-shadow:0 8px 32px rgba(0,0,0,0.4); z-index:9999; transition:transform 0.4s cubic-bezier(.34,1.56,.64,1); }
-    .toast.show { transform:translateX(-50%) translateY(0); }
-    .toast.success { border-color:rgba(34,197,94,0.4); }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CryptoBitPesa — Create Deposit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --bg: #0d0d0d;
+        --sidebar: #111111;
+        --card: #161616;
+        --border: rgba(255, 255, 255, 0.07);
+        --gold: #f5a623;
+        --gold-dark: #d4891a;
+        --blue: #2563eb;
+        --text-hi: #ffffff;
+        --text-lo: #777;
+        --text-mid: #aaa;
+        --sidebar-w: 280px;
+        --header-h: 68px;
+        --font-display: "Syne", sans-serif;
+        --font-body: "DM Sans", sans-serif;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text-hi);
+        font-family: var(--font-body);
+        min-height: 100vh;
+        display: flex;
+      }
+      .sidebar {
+        width: var(--sidebar-w);
+        background: var(--sidebar);
+        border-right: 1px solid var(--border);
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 200;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        transition: transform 0.3s;
+      }
+      .sidebar-logo {
+        padding: 1.5rem 1.5rem 1rem;
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .sidebar-logo a {
+        text-decoration: none;
+        font-family: var(--font-display);
+        font-size: 1.1rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .sidebar-logo .crypto {
+        color: #fff;
+      }
+      .sidebar-logo .fxminers {
+        color: var(--gold);
+      }
+      .sidebar-nav {
+        padding: 1.25rem 0;
+        flex: 1;
+      }
+      .nav-group {
+        margin-bottom: 1.5rem;
+      }
+      .nav-group-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--gold);
+        padding: 0 1.5rem 0.6rem;
+      }
+      .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.65rem 1.5rem;
+        color: var(--text-mid);
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition:
+          background 0.2s,
+          color 0.2s;
+        border-left: 3px solid transparent;
+      }
+      .nav-link:hover {
+        background: rgba(245, 166, 35, 0.06);
+        color: var(--text-hi);
+      }
+      .nav-link.active {
+        color: var(--gold);
+        border-left-color: var(--gold);
+        background: rgba(245, 166, 35, 0.08);
+      }
+      .nav-link .icon {
+        font-size: 1rem;
+        flex-shrink: 0;
+        width: 20px;
+        text-align: center;
+      }
+      .main {
+        margin-left: var(--sidebar-w);
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+      .header {
+        height: var(--header-h);
+        background: var(--sidebar);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 2rem;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .hamburger-btn {
+        display: none;
+        background: none;
+        border: none;
+        cursor: pointer;
+        flex-direction: column;
+        gap: 4px;
+        padding: 4px;
+      }
+      .hamburger-btn span {
+        display: block;
+        width: 20px;
+        height: 2px;
+        background: var(--text-hi);
+        border-radius: 2px;
+      }
+      .lang-select {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.4rem 0.8rem;
+        color: var(--text-hi);
+        font-family: var(--font-body);
+        font-size: 0.85rem;
+        cursor: pointer;
+        outline: none;
+      }
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .currency-wrap {
+        position: relative;
+      }
+      .currency-btn {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.4rem 1rem;
+        color: var(--text-hi);
+        font-family: var(--font-body);
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .currency-dropdown {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        background: #1a1a1a;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        min-width: 130px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        z-index: 999;
+        display: none;
+      }
+      .currency-dropdown.open {
+        display: block;
+      }
+      .currency-opt {
+        padding: 0.65rem 1.1rem;
+        font-size: 0.875rem;
+        color: var(--text-mid);
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      .currency-opt:hover {
+        background: rgba(245, 166, 35, 0.1);
+        color: var(--gold);
+      }
+      .currency-opt.selected {
+        background: var(--gold);
+        color: #000;
+        font-weight: 700;
+      }
+      .user-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        background: none;
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .user-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--gold), #d4891a);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-display);
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: #000;
+        flex-shrink: 0;
+      }
+      .user-name {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-hi);
+      }
+      .page {
+        padding: 2rem;
+        flex: 1;
+      }
+      .page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.75rem;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .page-title {
+        font-family: var(--font-display);
+        font-size: 1.6rem;
+        font-weight: 700;
+      }
+      .breadcrumb {
+        font-size: 0.8rem;
+        color: var(--text-lo);
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .breadcrumb a {
+        color: var(--text-lo);
+        text-decoration: none;
+      }
+      .breadcrumb a:hover {
+        color: var(--gold);
+      }
+      .breadcrumb .current {
+        color: var(--gold);
+      }
+      .data-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .data-table thead tr {
+        background: var(--gold);
+      }
+      .data-table thead th {
+        padding: 0.8rem 1rem;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #000;
+        text-align: left;
+      }
+      .data-table tbody tr {
+        border-bottom: 1px solid var(--border);
+        transition: background 0.15s;
+      }
+      .data-table tbody tr:hover {
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .data-table tbody td {
+        padding: 0.85rem 1rem;
+        font-size: 0.85rem;
+        color: var(--text-mid);
+      }
+      .no-data {
+        text-align: center;
+        padding: 2.5rem 1rem;
+        color: var(--text-lo);
+        font-size: 0.9rem;
+      }
+      .sidebar-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 190;
+        background: rgba(0, 0, 0, 0.6);
+      }
+      .sidebar-overlay.open {
+        display: block;
+      }
+      .dash-footer {
+        border-top: 1px solid var(--border);
+        padding: 1rem 2rem;
+        font-size: 0.78rem;
+        color: var(--text-lo);
+        text-align: center;
+      }
+      .toast {
+        position: fixed;
+        top: 1.25rem;
+        left: 50%;
+        transform: translateX(-50%) translateY(-80px);
+        background: #1a1a1a;
+        border: 1px solid var(--border);
+        color: var(--text-hi);
+        font-size: 0.875rem;
+        font-weight: 500;
+        padding: 0.75rem 1.5rem;
+        border-radius: 10px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        z-index: 9999;
+        transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .toast.show {
+        transform: translateX(-50%) translateY(0);
+      }
+      .toast.success {
+        border-color: rgba(34, 197, 94, 0.4);
+      }
 
-    /* Deposit form */
-    .deposit-card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 2rem; margin-bottom: 2rem;
-    }
+      /* Deposit form */
+      .deposit-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+      }
 
-    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.25rem; }
-    .form-field { display:flex; flex-direction:column; gap:0.45rem; }
-    .form-field label { font-size:0.85rem; color:var(--text-mid); font-weight:500; }
-    .form-field input,
-    .form-field select,
-    .form-field textarea {
-      background:#0d0d0d; border:1px solid var(--border); border-radius:6px;
-      padding:0.8rem 1rem; color:var(--text-hi); font-family:var(--font-body);
-      font-size:0.9rem; outline:none; appearance:none; width:100%;
-      transition:border-color 0.2s;
-    }
-    .form-field input:focus,
-    .form-field select:focus,
-    .form-field textarea:focus { border-color:rgba(245,166,35,0.4); }
-    .form-field input::placeholder,
-    .form-field textarea::placeholder { color:#444; }
-    .form-field textarea { resize:vertical; min-height:110px; }
+      .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+        margin-bottom: 1.25rem;
+      }
+      .form-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+      .form-field label {
+        font-size: 0.85rem;
+        color: var(--text-mid);
+        font-weight: 500;
+      }
+      .form-field input,
+      .form-field select,
+      .form-field textarea {
+        background: #0d0d0d;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.8rem 1rem;
+        color: var(--text-hi);
+        font-family: var(--font-body);
+        font-size: 0.9rem;
+        outline: none;
+        appearance: none;
+        width: 100%;
+        transition: border-color 0.2s;
+      }
+      .form-field input:focus,
+      .form-field select:focus,
+      .form-field textarea:focus {
+        border-color: rgba(245, 166, 35, 0.4);
+      }
+      .form-field input::placeholder,
+      .form-field textarea::placeholder {
+        color: #444;
+      }
+      .form-field textarea {
+        resize: vertical;
+        min-height: 110px;
+      }
 
-    /* Payment method info box */
-    .method-info {
-      background: rgba(245,166,35,0.06);
-      border: 1px solid rgba(245,166,35,0.15);
-      border-radius: 8px; padding: 1rem 1.25rem;
-      margin-bottom: 1.25rem; display: none;
-    }
-    .method-info.visible { display: block; }
-    .method-info h4 { font-size:0.85rem; color:var(--gold); margin-bottom:0.5rem; font-weight:700; }
-    .method-info p  { font-size:0.82rem; color:var(--text-mid); line-height:1.6; }
-    .method-info .address {
-      background:#0d0d0d; border:1px solid var(--border);
-      border-radius:6px; padding:0.65rem 0.9rem;
-      font-family:monospace; font-size:0.8rem; color:var(--text-hi);
-      margin-top:0.5rem; word-break:break-all;
-      display:flex; align-items:center; justify-content:space-between; gap:0.5rem;
-    }
-    .copy-addr { background:none; border:none; cursor:pointer; color:var(--gold); font-size:0.85rem; flex-shrink:0; }
+      /* Payment method info box */
+      .method-info {
+        background: rgba(245, 166, 35, 0.06);
+        border: 1px solid rgba(245, 166, 35, 0.15);
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 1.25rem;
+        display: none;
+      }
+      .method-info.visible {
+        display: block;
+      }
+      .method-info h4 {
+        font-size: 0.85rem;
+        color: var(--gold);
+        margin-bottom: 0.5rem;
+        font-weight: 700;
+      }
+      .method-info p {
+        font-size: 0.82rem;
+        color: var(--text-mid);
+        line-height: 1.6;
+      }
+      .method-info .address {
+        background: #0d0d0d;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.65rem 0.9rem;
+        font-family: monospace;
+        font-size: 0.8rem;
+        color: var(--text-hi);
+        margin-top: 0.5rem;
+        word-break: break-all;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .copy-addr {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: var(--gold);
+        font-size: 0.85rem;
+        flex-shrink: 0;
+      }
 
-    .btn-submit {
-      background:var(--blue); color:#fff;
-      font-family:var(--font-body); font-size:0.95rem; font-weight:700;
-      padding:0.9rem; border-radius:8px; border:none; cursor:pointer;
-      width:100%; transition:background 0.2s, transform 0.2s;
-      display:flex; align-items:center; justify-content:center; gap:0.6rem;
-    }
-    .btn-submit:hover { background:#1d4ed8; transform:translateY(-1px); }
-    .btn-submit:disabled { opacity:0.6; cursor:not-allowed; transform:none; }
+      .btn-submit {
+        background: var(--blue);
+        color: #fff;
+        font-family: var(--font-body);
+        font-size: 0.95rem;
+        font-weight: 700;
+        padding: 0.9rem;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        width: 100%;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+      }
+      .btn-submit:hover {
+        background: #1d4ed8;
+        transform: translateY(-1px);
+      }
+      .btn-submit:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+      }
 
-    .spinner { width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.7s linear infinite; display:none; }
-    .btn-submit:disabled .spinner { display:inline-block; }
-    @keyframes spin { to{transform:rotate(360deg)} }
+      .spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        display: none;
+      }
+      .btn-submit:disabled .spinner {
+        display: inline-block;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
 
-    /* Status badge */
-    .status-badge { display:inline-block; padding:0.25rem 0.6rem; border-radius:20px; font-size:0.72rem; font-weight:700; text-transform:uppercase; }
-    .status-pending  { background:rgba(245,166,35,0.12); color:var(--gold); }
-    .status-approved { background:rgba(34,197,94,0.12);  color:#22c55e; }
-    .status-rejected { background:rgba(248,113,113,0.12); color:#f87171; }
+      /* Status badge */
+      .status-badge {
+        display: inline-block;
+        padding: 0.25rem 0.6rem;
+        border-radius: 20px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      .status-pending {
+        background: rgba(245, 166, 35, 0.12);
+        color: var(--gold);
+      }
+      .status-approved {
+        background: rgba(34, 197, 94, 0.12);
+        color: #22c55e;
+      }
+      .status-rejected {
+        background: rgba(248, 113, 113, 0.12);
+        color: #f87171;
+      }
 
-    @media(max-width:860px) {
-      .sidebar { transform:translateX(-100%); }
-      .sidebar.open { transform:translateX(0); }
-      .main { margin-left:0; }
-      .hamburger-btn { display:flex; }
-      .page { padding:1.25rem; }
-      .header { padding:0 1.25rem; }
-      .form-row { grid-template-columns:1fr; }
-    }
-    @media(max-width:540px) {
-      .user-name { display:none; }
-      .page-header { flex-direction:column; align-items:flex-start; }
-    }
-  </style>
-  <link rel="icon" type="image/x-icon" href="images/favicon.ico" />
-  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png" />
-  <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="images/favicon-180.png" />
-</head>
-<body>
-  <div class="toast" id="toast"></div>
-  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+      @media (max-width: 860px) {
+        .sidebar {
+          transform: translateX(-100%);
+        }
+        .sidebar.open {
+          transform: translateX(0);
+        }
+        .main {
+          margin-left: 0;
+        }
+        .hamburger-btn {
+          display: flex;
+        }
+        .page {
+          padding: 1.25rem;
+        }
+        .header {
+          padding: 0 1.25rem;
+        }
+        .form-row {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 540px) {
+        .user-name {
+          display: none;
+        }
+        .page-header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+    </style>
+    <link rel="icon" type="image/x-icon" href="images/favicon.ico" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="images/favicon-32.png"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      href="images/favicon-16.png"
+    />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="images/favicon-180.png"
+    />
+  </head>
+  <body>
+    <div class="toast" id="toast"></div>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-  <!-- SIDEBAR -->
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-logo">
-      <a href="index.html"><span class="crypto">Crypto</span><span class="fxminers">BITPESA</span></a>
-    </div>
-    <nav class="sidebar-nav">
-      <div class="nav-group">
-        <div class="nav-group-label">General Information</div>
-        <a href="dashboard.html" class="nav-link"><span class="icon">📊</span> Dashboard</a>
-        <a href="dashboard-transactions.html" class="nav-link"><span class="icon">💳</span> Transactions</a>
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <a href="index.html"
+          ><span class="crypto">Crypto</span
+          ><span class="fxminers">BITPESA</span></a
+        >
       </div>
-      <div class="nav-group">
-        <div class="nav-group-label">Invest</div>
-        <a href="dasboard-copy-signals.html" class="nav-link"><span class="icon">📡</span> Copy Signals</a>
-        <a href="dashboard-invest-history.html" class="nav-link"><span class="icon">📈</span> Invest History</a>
-      </div>
-      <div class="nav-group">
-        <div class="nav-group-label">Transfer &amp; Request</div>
-        <a href="dashboard-transfer.html" class="nav-link"><span class="icon">↔️</span> Transfer Money</a>
-        <a href="dashboard-request-money.html" class="nav-link"><span class="icon">💰</span> Send Request Money</a>
-        <a href="dashboard-receive-request.html" class="nav-link"><span class="icon">📥</span> Receive Request Money</a>
-      </div>
-      <div class="nav-group">
-        <div class="nav-group-label">Deposits</div>
-        <a href="dashboard-deposit.html" class="nav-link active"><span class="icon">➕</span> Create Deposit</a>
-        <a href="dashboard-deposit-history.html" class="nav-link"><span class="icon">🕐</span> Deposit History</a>
-      </div>
-      <div class="nav-group">
-        <div class="nav-group-label">Payouts</div>
-        <a href="dashboard-payout.html" class="nav-link"><span class="icon">💸</span> Payout</a>
-        <a href="dashboard-payout-history.html" class="nav-link"><span class="icon">📋</span> Payout History</a>
-      </div>
-      <div class="nav-group">
-        <div class="nav-group-label">Referral</div>
-        <a href="dashboard-referred-users.html" class="nav-link"><span class="icon">👥</span> Referred Users</a>
-        <a href="dashboard-referral-commission.html" class="nav-link"><span class="icon">🎁</span> Referral Commissions</a>
-      </div>
-      <div class="nav-group">
-        <div class="nav-group-label">Account Information</div>
-        <a href="dashboard-messages.html" class="nav-link"><span class="icon">✉️</span> Messages</a>
-        
-        <a href="dashboard-edit-profile.html" class="nav-link"><span class="icon">✏️</span> Edit Profile</a>
-        
-        <a href="dashboard-change-password.html" class="nav-link"><span class="icon">🔑</span> Change Password</a>
-        <a href="#" class="nav-link" id="logoutBtn"><span class="icon">🚪</span> Logout</a>
-      </div>
-    </nav>
-  </aside>
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <div class="nav-group-label">General Information</div>
+          <a href="dashboard.html" class="nav-link"
+            ><span class="icon">📊</span> Dashboard</a
+          >
+          <a href="dashboard-transactions.html" class="nav-link"
+            ><span class="icon">💳</span> Transactions</a
+          >
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label">Invest</div>
+          <a href="dasboard-copy-signals.html" class="nav-link"
+            ><span class="icon">📡</span> Copy Signals</a
+          >
+          <a href="dashboard-invest-history.html" class="nav-link"
+            ><span class="icon">📈</span> Invest History</a
+          >
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label">Transfer &amp; Request</div>
+          <a href="dashboard-transfer.html" class="nav-link"
+            ><span class="icon">↔️</span> Transfer Money</a
+          >
+          <a href="dashboard-request-money.html" class="nav-link"
+            ><span class="icon">💰</span> Send Request Money</a
+          >
+          <a href="dashboard-receive-request.html" class="nav-link"
+            ><span class="icon">📥</span> Receive Request Money</a
+          >
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label">Deposits</div>
+          <a href="dashboard-deposit.html" class="nav-link active"
+            ><span class="icon">➕</span> Create Deposit</a
+          >
+          <a href="dashboard-deposit-history.html" class="nav-link"
+            ><span class="icon">🕐</span> Deposit History</a
+          >
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label">Payouts</div>
+          <a href="dashboard-payout.html" class="nav-link"
+            ><span class="icon">💸</span> Payout</a
+          >
+          <a href="dashboard-payout-history.html" class="nav-link"
+            ><span class="icon">📋</span> Payout History</a
+          >
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label">Referral</div>
+          <a href="dashboard-referred-users.html" class="nav-link"
+            ><span class="icon">👥</span> Referred Users</a
+          >
+          <a href="dashboard-referral-commission.html" class="nav-link"
+            ><span class="icon">🎁</span> Referral Commissions</a
+          >
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label">Account Information</div>
+          <a href="dashboard-messages.html" class="nav-link"
+            ><span class="icon">✉️</span> Messages</a
+          >
 
-  <!-- MAIN -->
-  <div class="main">
-    <header class="header">
-      <div class="header-left">
-        <button class="hamburger-btn" id="hamburgerBtn"><span></span><span></span><span></span></button>
-        <select class="lang-select"><option>EN</option><option>SW</option><option>FR</option></select>
-      </div>
-      <div class="header-right">
-        <div class="currency-wrap">
-          <button class="currency-btn" id="currencyBtn">
-            <span id="currencyLabel">USD</span><span style="font-size:0.7rem">▾</span>
+          <a href="dashboard-edit-profile.html" class="nav-link"
+            ><span class="icon">✏️</span> Edit Profile</a
+          >
+
+          <a href="dashboard-change-password.html" class="nav-link"
+            ><span class="icon">🔑</span> Change Password</a
+          >
+          <a href="#" class="nav-link" id="logoutBtn"
+            ><span class="icon">🚪</span> Logout</a
+          >
+        </div>
+      </nav>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main">
+      <header class="header">
+        <div class="header-left">
+          <button class="hamburger-btn" id="hamburgerBtn">
+            <span></span><span></span><span></span>
           </button>
-          <div class="currency-dropdown" id="currencyDropdown">
-            <div class="currency-opt selected" data-code="USD">USD</div>
-            <div class="currency-opt" data-code="BDT">BDT</div>
-            <div class="currency-opt" data-code="EUR">EUR</div>
-            <div class="currency-opt" data-code="NGN">NGN</div>
-            <div class="currency-opt" data-code="INR">INR</div>
-            <div class="currency-opt" data-code="KES">KES</div>
-            <div class="currency-opt" data-code="TSH">TSH</div>
-            <div class="currency-opt" data-code="Bitcoin">Bitcoin</div>
+          <select class="lang-select">
+            <option>EN</option>
+            <option>SW</option>
+            <option>FR</option>
+          </select>
+        </div>
+        <div class="header-right">
+          <div class="currency-wrap">
+            <button class="currency-btn" id="currencyBtn">
+              <span id="currencyLabel">USD</span
+              ><span style="font-size: 0.7rem">▾</span>
+            </button>
+            <div class="currency-dropdown" id="currencyDropdown">
+              <div class="currency-opt selected" data-code="USD">USD</div>
+              <div class="currency-opt" data-code="BDT">BDT</div>
+              <div class="currency-opt" data-code="EUR">EUR</div>
+              <div class="currency-opt" data-code="NGN">NGN</div>
+              <div class="currency-opt" data-code="INR">INR</div>
+              <div class="currency-opt" data-code="KES">KES</div>
+              <div class="currency-opt" data-code="TSH">TSH</div>
+              <div class="currency-opt" data-code="Bitcoin">Bitcoin</div>
+            </div>
+          </div>
+          <div class="user-btn">
+            <div class="user-avatar" id="userAvatar">?</div>
+            <span class="user-name" id="userName">Loading...</span>
           </div>
         </div>
-        <div class="user-btn">
-          <div class="user-avatar" id="userAvatar">?</div>
-          <span class="user-name" id="userName">Loading...</span>
-        </div>
-      </div>
-    </header>
+      </header>
 
-    <div class="page">
-      <div class="page-header">
-        <h1 class="page-title">Deposit Money</h1>
-        <div class="breadcrumb">
-          <a href="dashboard.html">Dashboard</a>
-          <span>—</span>
-          <span class="current">Create Deposit</span>
-        </div>
-      </div>
-
-      <!-- Deposit Form -->
-      <div class="deposit-card">
-        <div class="form-row">
-          <div class="form-field">
-            <label>Payment Method *</label>
-            <select id="paymentMethod">
-              <option value="">Select Payment Method</option>
-              <option value="bitcoin">Bitcoin (BTC)</option>
-              <option value="ethereum">Ethereum (ETH)</option>
-              <option value="usdt_trc20">USDT (TRC20)</option>
-              <option value="usdt_erc20">USDT (ERC20)</option>
-              <option value="mpesa" disabled>M-Pesa (Coming Soon)</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label>Deposit Amount (USD) *</label>
-            <input type="number" id="depositAmount" placeholder="0.00" min="0" step="0.01"/>
+      <div class="page">
+        <div class="page-header">
+          <h1 class="page-title">Deposit Money</h1>
+          <div class="breadcrumb">
+            <a href="dashboard.html">Dashboard</a>
+            <span>—</span>
+            <span class="current">Create Deposit</span>
           </div>
         </div>
 
-        <!-- Payment method info -->
-        <div class="method-info" id="methodInfo">
-          <h4 id="methodTitle">Send Payment To:</h4>
-          <p id="methodDesc"></p>
-          <!-- Crypto address box -->
-        <div class="address" id="cryptoAddressBox">
-          <span id="addressText"></span>
-          <button class="copy-addr" onclick="copyAddress()">📋 Copy</button>
-        </div>
-
-        <!-- M-Pesa STK push box -->
-        <div id="mpesaBox" style="display:none; margin-top:0.75rem;">
-          <div class="form-field" style="margin-bottom:0.75rem;">
-            <label>Your M-Pesa Phone Number *</label>
-            <input type="tel" id="mpesaPhone" placeholder="07XX XXX XXX or 01XX XXX XXX"/>
-            <span style="font-size:0.75rem;color:var(--text-lo);margin-top:0.3rem;">
-              Format: 0712345678 or 0112345678
-            </span>
+        <!-- Deposit Form -->
+        <div class="deposit-card">
+          <div class="form-row">
+            <div class="form-field">
+              <label>Payment Method *</label>
+              <select id="paymentMethod">
+                <option value="">Select Payment Method</option>
+                <option value="bitcoin">Bitcoin (BTC)</option>
+                <option value="ethereum">Ethereum (ETH)</option>
+                <option value="usdt_trc20">USDT (TRC20)</option>
+                <option value="usdt_erc20">USDT (ERC20)</option>
+                <option value="mpesa" disabled>M-Pesa (Coming Soon)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Deposit Amount (USD) *</label>
+              <input
+                type="number"
+                id="depositAmount"
+                placeholder="0.00"
+                min="0"
+                step="0.01"
+              />
+            </div>
           </div>
-          <!-- STK Push status display -->
-          <div id="stkStatus" style="display:none; padding:0.85rem 1rem; border-radius:8px; margin-top:0.5rem; font-size:0.875rem; line-height:1.6;"></div>
-        </div>
+
+          <!-- Payment method info -->
+          <div class="method-info" id="methodInfo">
+            <h4 id="methodTitle">Send Payment To:</h4>
+            <p id="methodDesc"></p>
+            <!-- Crypto address box -->
+            <div class="address" id="cryptoAddressBox">
+              <span id="addressText"></span>
+              <button class="copy-addr" onclick="copyAddress()">📋 Copy</button>
+            </div>
+
+            <!-- M-Pesa STK push box -->
+            <div id="mpesaBox" style="display: none; margin-top: 0.75rem">
+              <div class="form-field" style="margin-bottom: 0.75rem">
+                <label>Your M-Pesa Phone Number *</label>
+                <input
+                  type="tel"
+                  id="mpesaPhone"
+                  placeholder="07XX XXX XXX or 01XX XXX XXX"
+                />
+                <span
+                  style="
+                    font-size: 0.75rem;
+                    color: var(--text-lo);
+                    margin-top: 0.3rem;
+                  "
+                >
+                  Format: 0712345678 or 0112345678
+                </span>
+              </div>
+              <!-- STK Push status display -->
+              <div
+                id="stkStatus"
+                style="
+                  display: none;
+                  padding: 0.85rem 1rem;
+                  border-radius: 8px;
+                  margin-top: 0.5rem;
+                  font-size: 0.875rem;
+                  line-height: 1.6;
+                "
+              ></div>
+            </div>
+          </div>
+
+          <div class="form-field" style="margin-bottom: 1.25rem">
+            <label>Description / Transaction Reference</label>
+            <textarea
+              id="depositDesc"
+              placeholder="Paste your transaction hash or reference here after sending..."
+            ></textarea>
+          </div>
+
+          <button class="btn-submit" id="submitDeposit" style="display: flex">
+            <span class="spinner" id="depositSpinner"></span>
+            <span id="depositBtnText">Submit Deposit</span>
+          </button>
+
+          <!-- M-Pesa specific submit button -->
+          <button
+            class="btn-submit"
+            id="submitMpesaBtn"
+            style="display: none; background: #22c55e"
+          >
+            <span class="spinner" id="mpesaSpinner"></span>
+            <span id="mpesaBtnText">📱 Send STK Push</span>
+          </button>
         </div>
 
-        <div class="form-field" style="margin-bottom:1.25rem">
-          <label>Description / Transaction Reference</label>
-          <textarea id="depositDesc" placeholder="Paste your transaction hash or reference here after sending..."></textarea>
+        <!-- Deposit History Table -->
+        <div
+          style="
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+          "
+        >
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Deposit Date</th>
+                <th>Method</th>
+                <th>Account / Reference</th>
+                <th>Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="depositHistoryBody">
+              <tr>
+                <td colspan="5" class="no-data">No Data Found</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-
-        <button class="btn-submit" id="submitDeposit" style="display:flex;">
-          <span class="spinner" id="depositSpinner"></span>
-          <span id="depositBtnText">Submit Deposit</span>
-        </button>
-
-        <!-- M-Pesa specific submit button -->
-        <button class="btn-submit" id="submitMpesaBtn" style="display:none; background:#22c55e;">
-          <span class="spinner" id="mpesaSpinner"></span>
-          <span id="mpesaBtnText">📱 Send STK Push</span>
-        </button>
       </div>
 
-      <!-- Deposit History Table -->
-      <div style="overflow-x:auto; border-radius:8px; border:1px solid var(--border);">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Deposit Date</th>
-              <th>Method</th>
-              <th>Account / Reference</th>
-              <th>Amount</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="depositHistoryBody">
-            <tr><td colspan="5" class="no-data">No Data Found</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <footer class="dash-footer">
+        COPYRIGHT © 2026. All Rights Reserved By CryptoBitPesa
+      </footer>
     </div>
 
-    <footer class="dash-footer">COPYRIGHT © 2026. All Rights Reserved By CryptoBitPesa</footer>
-  </div>
+    <script src="cookies.js"></script>
+    <script type="module">
+      import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-  <script src="cookies.js"></script>
-  <script type="module">
-    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'
+      const supabase = createClient(
+        "https://xbazuosvlggtolahgcjv.supabase.co",
+        "sb_publishable_9Wy4npRqw4-b5XbldMQACg_RF2uXc-F",
+      );
 
-    const supabase = createClient(
-      'https://xbazuosvlggtolahgcjv.supabase.co',
-      'sb_publishable_9Wy4npRqw4-b5XbldMQACg_RF2uXc-F'
-    )
+      // Auth guard
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) window.location.href = "login.html";
+      const user = session.user;
 
-    // Auth guard
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) window.location.href = 'login.html'
-    const user = session.user
+      // User info
+      const name =
+        user.user_metadata?.full_name || user.email?.split("@")[0] || "User";
+      const initials = name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2);
+      document.getElementById("userName").textContent = name;
+      document.getElementById("userAvatar").textContent = initials;
 
-    // User info
-    const name = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
-    const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2)
-    document.getElementById('userName').textContent = name
-    document.getElementById('userAvatar').textContent = initials
-
-    // Toast
-    function showToast(msg, type='error') {
-      const t = document.getElementById('toast')
-      t.textContent = msg; t.className = `toast ${type} show`
-      setTimeout(() => t.classList.remove('show'), 4500)
-    }
-
-    // Payment method wallet addresses — update these with your real addresses
-    const methodDetails = {
-      bitcoin:    { title:'Bitcoin (BTC) Address', desc:'Send BTC to the address below. Minimum deposit: $100', address:'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh' },
-      ethereum:   { title:'Ethereum (ETH) Address', desc:'Send ETH to the address below. Minimum deposit: $100', address:'0x71C7656EC7ab88b098defB751B7401B5f6d8976F' },
-      usdt_trc20: { title:'USDT TRC20 Address',     desc:'Send USDT via TRC20 network. Minimum deposit: $100', address:'TNYDDF7eEeGMsQyFfMVCmYfmd8qEzrxt7Y' },
-      usdt_erc20: { title:'USDT ERC20 Address',     desc:'Send USDT via ERC20 network. Minimum deposit: $100', address:'0x71C7656EC7ab88b098defB751B7401B5f6d8976F' },
-      mpesa:      { title:'M-Pesa STK Push', desc:'Enter your M-Pesa phone number below. You will receive a prompt on your phone to enter your PIN.', address:'STK_PUSH' },
-    }
-
-    // Show wallet info on method change
-    document.getElementById('paymentMethod').addEventListener('change', (e) => {
-      const val = e.target.value
-      const box        = document.getElementById('methodInfo')
-      const cryptoBox  = document.getElementById('cryptoAddressBox')
-      const mpesaBox   = document.getElementById('mpesaBox')
-      const submitBtn  = document.getElementById('submitDeposit')
-      const submitMpesa= document.getElementById('submitMpesaBtn')
-
-      if (!val || !methodDetails[val]) {
-        box.classList.remove('visible')
-        return
+      // Toast
+      function showToast(msg, type = "error") {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.className = `toast ${type} show`;
+        setTimeout(() => t.classList.remove("show"), 4500);
       }
-      const d = methodDetails[val]
-      document.getElementById('methodTitle').textContent = d.title
-      document.getElementById('methodDesc').textContent  = d.desc
 
-      if (val === 'mpesa') {
-        cryptoBox.style.display  = 'none'
-        mpesaBox.style.display   = 'block'
-        submitBtn.style.display  = 'none'
-        submitMpesa.style.display= 'flex'
-      } else {
-        document.getElementById('addressText').textContent = d.address
-        cryptoBox.style.display  = 'flex'
-        mpesaBox.style.display   = 'none'
-        submitBtn.style.display  = 'flex'
-        submitMpesa.style.display= 'none'
-      }
-      box.classList.add('visible')
-    })
+      // Payment method wallet addresses — update these with your real addresses
+      const methodDetails = {
+        bitcoin: {
+          title: "Bitcoin (BTC) Address",
+          desc: "Send BTC to the address below. Minimum deposit: $100",
+          address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+        },
+        ethereum: {
+          title: "Ethereum (ETH) Address",
+          desc: "Send ETH to the address below. Minimum deposit: $100",
+          address: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F",
+        },
+        usdt_trc20: {
+          title: "USDT TRC20 Address",
+          desc: "Send USDT via TRC20 network. Minimum deposit: $100",
+          address: "TYyD1XWbC4Qe7FfqVwPbpDuBs7Xme5apC3",
+        },
+        usdt_erc20: {
+          title: "USDT ERC20 Address",
+          desc: "Send USDT via ERC20 network. Minimum deposit: $100",
+          address: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F",
+        },
+        mpesa: {
+          title: "M-Pesa STK Push",
+          desc: "Enter your M-Pesa phone number below. You will receive a prompt on your phone to enter your PIN.",
+          address: "STK_PUSH",
+        },
+      };
 
-    // Copy address
-    window.copyAddress = function() {
-      const addr = document.getElementById('addressText').textContent
-      navigator.clipboard.writeText(addr).then(() => showToast('✅ Address copied!', 'success'))
-    }
+      // Show wallet info on method change
+      document
+        .getElementById("paymentMethod")
+        .addEventListener("change", (e) => {
+          const val = e.target.value;
+          const box = document.getElementById("methodInfo");
+          const cryptoBox = document.getElementById("cryptoAddressBox");
+          const mpesaBox = document.getElementById("mpesaBox");
+          const submitBtn = document.getElementById("submitDeposit");
+          const submitMpesa = document.getElementById("submitMpesaBtn");
 
-    // ── M-Pesa STK Push
-    document.getElementById('submitMpesaBtn').addEventListener('click', async () => {
-      const phone  = document.getElementById('mpesaPhone').value.trim()
-      const amount = parseFloat(document.getElementById('depositAmount').value)
-
-      if (!phone)             { showToast('⚠️ Please enter your M-Pesa phone number.'); return }
-      if (!amount || amount < 10) { showToast('⚠️ Minimum deposit is $10.'); return }
-
-      // Convert USD to KES (approximate — you can update this rate)
-      const KES_RATE  = 130  // 1 USD ≈ 130 KES
-      const amountKES = Math.ceil(amount * KES_RATE)
-
-      const btn = document.getElementById('submitMpesaBtn')
-      btn.disabled = true
-      document.getElementById('mpesaBtnText').textContent = 'Sending to your phone...'
-
-      const stkStatus = document.getElementById('stkStatus')
-      stkStatus.style.display = 'block'
-      stkStatus.style.background = 'rgba(245,166,35,0.08)'
-      stkStatus.style.border = '1px solid rgba(245,166,35,0.2)'
-      stkStatus.style.color = 'var(--gold)'
-      stkStatus.textContent = '⏳ Sending STK push to your phone... Please wait.'
-
-      try {
-        const txnId = 'DEP-MPESA-' + Date.now()
-
-        // Step 1: Call STK push FIRST to get the checkoutRequestId
-        const { data: fnData, error: fnErr } = await supabase.functions.invoke('mpesa-stk-push', {
-          body: {
-            phone:      phone,
-            amount:     amountKES,
-            accountRef: 'CryptoBitPesa',
-            userId:     user.id,
-            txnId:      txnId,
+          if (!val || !methodDetails[val]) {
+            box.classList.remove("visible");
+            return;
           }
-        })
+          const d = methodDetails[val];
+          document.getElementById("methodTitle").textContent = d.title;
+          document.getElementById("methodDesc").textContent = d.desc;
 
-        if (fnErr) throw fnErr
-        if (!fnData?.success) throw new Error(fnData?.message || 'STK push failed')
+          if (val === "mpesa") {
+            cryptoBox.style.display = "none";
+            mpesaBox.style.display = "block";
+            submitBtn.style.display = "none";
+            submitMpesa.style.display = "flex";
+          } else {
+            document.getElementById("addressText").textContent = d.address;
+            cryptoBox.style.display = "flex";
+            mpesaBox.style.display = "none";
+            submitBtn.style.display = "flex";
+            submitMpesa.style.display = "none";
+          }
+          box.classList.add("visible");
+        });
 
-        // Step 2: NOW insert deposit with checkoutRequestId as reference
-        // This way the callback can always find it — no race condition
-        const { error: depErr } = await supabase.from('deposits').insert({
-          user_id:    user.id,
-          txn_id:     txnId,
-          method:     'mpesa',
-          amount:     amount,
-          reference:  fnData.checkoutRequestId, // ← set immediately, callback will find it
-          status:     'pending',
-          created_at: new Date().toISOString(),
-        })
-        if (depErr) throw depErr
+      // Copy address
+      window.copyAddress = function () {
+        const addr = document.getElementById("addressText").textContent;
+        navigator.clipboard
+          .writeText(addr)
+          .then(() => showToast("✅ Address copied!", "success"));
+      };
 
-        if (fnData?.success) {
+      // ── M-Pesa STK Push
+      document
+        .getElementById("submitMpesaBtn")
+        .addEventListener("click", async () => {
+          const phone = document.getElementById("mpesaPhone").value.trim();
+          const amount = parseFloat(
+            document.getElementById("depositAmount").value,
+          );
 
-          stkStatus.style.background = 'rgba(34,197,94,0.08)'
-          stkStatus.style.border     = '1px solid rgba(34,197,94,0.2)'
-          stkStatus.style.color      = '#22c55e'
-          stkStatus.innerHTML = `
+          if (!phone) {
+            showToast("⚠️ Please enter your M-Pesa phone number.");
+            return;
+          }
+          if (!amount || amount < 10) {
+            showToast("⚠️ Minimum deposit is $10.");
+            return;
+          }
+
+          // Convert USD to KES (approximate — you can update this rate)
+          const KES_RATE = 130; // 1 USD ≈ 130 KES
+          const amountKES = Math.ceil(amount * KES_RATE);
+
+          const btn = document.getElementById("submitMpesaBtn");
+          btn.disabled = true;
+          document.getElementById("mpesaBtnText").textContent =
+            "Sending to your phone...";
+
+          const stkStatus = document.getElementById("stkStatus");
+          stkStatus.style.display = "block";
+          stkStatus.style.background = "rgba(245,166,35,0.08)";
+          stkStatus.style.border = "1px solid rgba(245,166,35,0.2)";
+          stkStatus.style.color = "var(--gold)";
+          stkStatus.textContent =
+            "⏳ Sending STK push to your phone... Please wait.";
+
+          try {
+            const txnId = "DEP-MPESA-" + Date.now();
+
+            // Step 1: Call STK push FIRST to get the checkoutRequestId
+            const { data: fnData, error: fnErr } =
+              await supabase.functions.invoke("mpesa-stk-push", {
+                body: {
+                  phone: phone,
+                  amount: amountKES,
+                  accountRef: "CryptoBitPesa",
+                  userId: user.id,
+                  txnId: txnId,
+                },
+              });
+
+            if (fnErr) throw fnErr;
+            if (!fnData?.success)
+              throw new Error(fnData?.message || "STK push failed");
+
+            // Step 2: NOW insert deposit with checkoutRequestId as reference
+            // This way the callback can always find it — no race condition
+            const { error: depErr } = await supabase.from("deposits").insert({
+              user_id: user.id,
+              txn_id: txnId,
+              method: "mpesa",
+              amount: amount,
+              reference: fnData.checkoutRequestId, // ← set immediately, callback will find it
+              status: "pending",
+              created_at: new Date().toISOString(),
+            });
+            if (depErr) throw depErr;
+
+            if (fnData?.success) {
+              stkStatus.style.background = "rgba(34,197,94,0.08)";
+              stkStatus.style.border = "1px solid rgba(34,197,94,0.2)";
+              stkStatus.style.color = "#22c55e";
+              stkStatus.innerHTML = `
             ✅ <strong>STK Push sent!</strong><br/>
             📱 Check your phone <strong>${phone}</strong> — you should see an M-Pesa prompt.<br/>
             Enter your M-Pesa PIN to complete the payment of <strong>KES ${amountKES.toLocaleString()}</strong>.<br/>
             <span style="font-size:0.78rem;color:var(--text-lo);margin-top:0.5rem;display:block;">
               Your deposit will be confirmed automatically once payment is received.
             </span>
-          `
+          `;
 
-          document.getElementById('depositAmount').value = ''
-          document.getElementById('mpesaPhone').value    = ''
-          loadDepositHistory()
+              document.getElementById("depositAmount").value = "";
+              document.getElementById("mpesaPhone").value = "";
+              loadDepositHistory();
+            } else {
+              throw new Error(fnData?.message || "STK push failed");
+            }
+          } catch (err) {
+            stkStatus.style.background = "rgba(248,113,113,0.08)";
+            stkStatus.style.border = "1px solid rgba(248,113,113,0.2)";
+            stkStatus.style.color = "#f87171";
+            stkStatus.textContent =
+              "⚠️ " + (err.message || "Failed to send STK push. Try again.");
+            showToast("⚠️ " + (err.message || "STK push failed"));
+          } finally {
+            btn.disabled = false;
+            document.getElementById("mpesaBtnText").textContent =
+              "📱 Send STK Push";
+          }
+        });
 
-        } else {
-          throw new Error(fnData?.message || 'STK push failed')
+      // Submit deposit
+      document
+        .getElementById("submitDeposit")
+        .addEventListener("click", async () => {
+          const method = document.getElementById("paymentMethod").value;
+          const amount = parseFloat(
+            document.getElementById("depositAmount").value,
+          );
+          const desc = document.getElementById("depositDesc").value.trim();
+
+          if (!method) {
+            showToast("⚠️ Please select a payment method.");
+            return;
+          }
+          if (!amount || amount < 50) {
+            showToast("⚠️ Minimum deposit amount is $50.");
+            return;
+          }
+          if (!desc) {
+            showToast("⚠️ Please enter your transaction reference/hash.");
+            return;
+          }
+
+          const btn = document.getElementById("submitDeposit");
+          btn.disabled = true;
+          document.getElementById("depositBtnText").textContent =
+            "Submitting...";
+
+          try {
+            const txnId =
+              "DEP-" +
+              Date.now() +
+              "-" +
+              Math.random().toString(36).slice(2, 7).toUpperCase();
+
+            const { error } = await supabase.from("deposits").insert({
+              user_id: user.id,
+              txn_id: txnId,
+              method: method,
+              amount: amount,
+              reference: desc,
+              status: "pending",
+              created_at: new Date().toISOString(),
+            });
+
+            if (error) throw error;
+
+            showToast(
+              "✅ Deposit submitted! We will confirm within 24 hours.",
+              "success",
+            );
+            document.getElementById("paymentMethod").value = "";
+            document.getElementById("depositAmount").value = "";
+            document.getElementById("depositDesc").value = "";
+            document.getElementById("methodInfo").classList.remove("visible");
+            loadDepositHistory();
+          } catch (err) {
+            showToast("⚠️ " + (err.message || "Submission failed. Try again."));
+          } finally {
+            btn.disabled = false;
+            document.getElementById("depositBtnText").textContent =
+              "Submit Deposit";
+          }
+        });
+
+      // Load deposit history
+      async function loadDepositHistory() {
+        const { data, error } = await supabase
+          .from("deposits")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false });
+
+        const body = document.getElementById("depositHistoryBody");
+        if (error || !data?.length) {
+          body.innerHTML =
+            '<tr><td colspan="5" class="no-data">No Data Found</td></tr>';
+          return;
         }
 
-      } catch (err) {
-        stkStatus.style.background = 'rgba(248,113,113,0.08)'
-        stkStatus.style.border     = '1px solid rgba(248,113,113,0.2)'
-        stkStatus.style.color      = '#f87171'
-        stkStatus.textContent      = '⚠️ ' + (err.message || 'Failed to send STK push. Try again.')
-        showToast('⚠️ ' + (err.message || 'STK push failed'))
-      } finally {
-        btn.disabled = false
-        document.getElementById('mpesaBtnText').textContent = '📱 Send STK Push'
-      }
-    })
-
-    // Submit deposit
-    document.getElementById('submitDeposit').addEventListener('click', async () => {
-      const method = document.getElementById('paymentMethod').value
-      const amount = parseFloat(document.getElementById('depositAmount').value)
-      const desc   = document.getElementById('depositDesc').value.trim()
-
-      if (!method) { showToast('⚠️ Please select a payment method.'); return }
-      if (!amount || amount < 50) { showToast('⚠️ Minimum deposit amount is $50.'); return }
-      if (!desc) { showToast('⚠️ Please enter your transaction reference/hash.'); return }
-
-      const btn = document.getElementById('submitDeposit')
-      btn.disabled = true
-      document.getElementById('depositBtnText').textContent = 'Submitting...'
-
-      try {
-        const txnId = 'DEP-' + Date.now() + '-' + Math.random().toString(36).slice(2,7).toUpperCase()
-
-        const { error } = await supabase.from('deposits').insert({
-          user_id:    user.id,
-          txn_id:     txnId,
-          method:     method,
-          amount:     amount,
-          reference:  desc,
-          status:     'pending',
-          created_at: new Date().toISOString(),
-        })
-
-        if (error) throw error
-
-        showToast('✅ Deposit submitted! We will confirm within 24 hours.', 'success')
-        document.getElementById('paymentMethod').value = ''
-        document.getElementById('depositAmount').value = ''
-        document.getElementById('depositDesc').value   = ''
-        document.getElementById('methodInfo').classList.remove('visible')
-        loadDepositHistory()
-
-      } catch (err) {
-        showToast('⚠️ ' + (err.message || 'Submission failed. Try again.'))
-      } finally {
-        btn.disabled = false
-        document.getElementById('depositBtnText').textContent = 'Submit Deposit'
-      }
-    })
-
-    // Load deposit history
-    async function loadDepositHistory() {
-      const { data, error } = await supabase
-        .from('deposits')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-
-      const body = document.getElementById('depositHistoryBody')
-      if (error || !data?.length) {
-        body.innerHTML = '<tr><td colspan="5" class="no-data">No Data Found</td></tr>'
-        return
-      }
-
-      const statusClass = { pending:'status-pending', approved:'status-approved', rejected:'status-rejected' }
-      body.innerHTML = data.map(d => `
+        const statusClass = {
+          pending: "status-pending",
+          approved: "status-approved",
+          rejected: "status-rejected",
+        };
+        body.innerHTML = data
+          .map(
+            (d) => `
         <tr>
-          <td>${new Date(d.created_at).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</td>
-          <td style="text-transform:capitalize">${d.method?.replace(/_/g,' ') || '—'}</td>
-          <td style="font-family:monospace;font-size:0.78rem;color:var(--text-lo);word-break:break-all;max-width:180px">${d.reference || '—'}</td>
+          <td>${new Date(d.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</td>
+          <td style="text-transform:capitalize">${d.method?.replace(/_/g, " ") || "—"}</td>
+          <td style="font-family:monospace;font-size:0.78rem;color:var(--text-lo);word-break:break-all;max-width:180px">${d.reference || "—"}</td>
           <td style="color:#22c55e;font-weight:600">$${Number(d.amount).toFixed(2)}</td>
-          <td><span class="status-badge ${statusClass[d.status]||'status-pending'}">${d.status||'pending'}</span></td>
+          <td><span class="status-badge ${statusClass[d.status] || "status-pending"}">${d.status || "pending"}</span></td>
         </tr>
-      `).join('')
-    }
+      `,
+          )
+          .join("");
+      }
 
-    // Logout
-    document.getElementById('logoutBtn').addEventListener('click', async (e) => {
-      e.preventDefault()
-      await supabase.auth.signOut()
-      clearSessionCookies()
-      window.location.href = 'login.html'
-    })
+      // Logout
+      document
+        .getElementById("logoutBtn")
+        .addEventListener("click", async (e) => {
+          e.preventDefault();
+          await supabase.auth.signOut();
+          clearSessionCookies();
+          window.location.href = "login.html";
+        });
 
-    loadDepositHistory()
-  </script>
+      loadDepositHistory();
+    </script>
 
-  <script>
-    const sidebar = document.getElementById('sidebar')
-    const overlay = document.getElementById('sidebarOverlay')
-    document.getElementById('hamburgerBtn').addEventListener('click', () => {
-      sidebar.classList.toggle('open'); overlay.classList.toggle('open')
-    })
-    overlay.addEventListener('click', () => { sidebar.classList.remove('open'); overlay.classList.remove('open') })
+    <script>
+      const sidebar = document.getElementById("sidebar");
+      const overlay = document.getElementById("sidebarOverlay");
+      document.getElementById("hamburgerBtn").addEventListener("click", () => {
+        sidebar.classList.toggle("open");
+        overlay.classList.toggle("open");
+      });
+      overlay.addEventListener("click", () => {
+        sidebar.classList.remove("open");
+        overlay.classList.remove("open");
+      });
 
-    const currBtn = document.getElementById('currencyBtn')
-    const currDD  = document.getElementById('currencyDropdown')
-    const currLbl = document.getElementById('currencyLabel')
-    currBtn.addEventListener('click', e => { e.stopPropagation(); currDD.classList.toggle('open') })
-    document.querySelectorAll('.currency-opt').forEach(opt => {
-      opt.addEventListener('click', () => {
-        document.querySelectorAll('.currency-opt').forEach(o => o.classList.remove('selected'))
-        opt.classList.add('selected'); currLbl.textContent = opt.dataset.code; currDD.classList.remove('open')
-      })
-    })
-    document.addEventListener('click', e => { if(!currBtn.contains(e.target)&&!currDD.contains(e.target)) currDD.classList.remove('open') })
-    document.addEventListener('touchstart', e => { if(!currBtn.contains(e.target)&&!currDD.contains(e.target)) currDD.classList.remove('open') })
-  </script>
-</body>
+      const currBtn = document.getElementById("currencyBtn");
+      const currDD = document.getElementById("currencyDropdown");
+      const currLbl = document.getElementById("currencyLabel");
+      currBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        currDD.classList.toggle("open");
+      });
+      document.querySelectorAll(".currency-opt").forEach((opt) => {
+        opt.addEventListener("click", () => {
+          document
+            .querySelectorAll(".currency-opt")
+            .forEach((o) => o.classList.remove("selected"));
+          opt.classList.add("selected");
+          currLbl.textContent = opt.dataset.code;
+          currDD.classList.remove("open");
+        });
+      });
+      document.addEventListener("click", (e) => {
+        if (!currBtn.contains(e.target) && !currDD.contains(e.target))
+          currDD.classList.remove("open");
+      });
+      document.addEventListener("touchstart", (e) => {
+        if (!currBtn.contains(e.target) && !currDD.contains(e.target))
+          currDD.classList.remove("open");
+      });
+    </script>
+  </body>
 </html>
