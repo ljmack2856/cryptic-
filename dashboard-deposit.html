@@ -729,7 +729,7 @@
                 <option value="ethereum">Ethereum (ETH)</option>
                 <option value="usdt_trc20">USDT (TRC20)</option>
                 <option value="usdt_erc20">USDT (ERC20)</option>
-                <option value="mpesa" disabled>M-Pesa (Coming Soon)</option>
+                <option value="mpesa">M-Pesa (Coming Soon)</option>
               </select>
             </div>
             <div class="form-field">
@@ -857,7 +857,10 @@
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) window.location.href = "login.html";
+      if (!session) {
+        window.location.href = "login.html";
+        throw new Error("not signed in");
+      }
       const user = session.user;
 
       // User info
@@ -952,6 +955,73 @@
       };
 
       // ── M-Pesa STK Push
+      // The server works out the KES amount, saves the deposit and confirms it when Safaricom calls back.
+      let mpesaPoll = 0;
+      function mpesaMsg(html, kind) {
+        const s = document.getElementById("stkStatus");
+        const c = {
+          wait: [
+            "rgba(245,166,35,0.08)",
+            "rgba(245,166,35,0.2)",
+            "var(--gold)",
+          ],
+          ok: ["rgba(34,197,94,0.08)", "rgba(34,197,94,0.2)", "#22c55e"],
+          err: ["rgba(248,113,113,0.08)", "rgba(248,113,113,0.2)", "#f87171"],
+        }[kind];
+        s.style.display = "block";
+        s.style.background = c[0];
+        s.style.border = "1px solid " + c[1];
+        s.style.color = c[2];
+        s.innerHTML = html;
+      }
+      const escHtml = (x) =>
+        String(x).replace(
+          /[&<>"]/g,
+          (ch) =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch],
+        );
+
+      function watchDeposit(checkoutId, t0) {
+        clearTimeout(mpesaPoll);
+        mpesaPoll = setTimeout(async () => {
+          const { data } = await supabase
+            .from("deposits")
+            .select("status, mpesa_receipt, note")
+            .eq("reference", checkoutId)
+            .maybeSingle();
+          if (data && data.status === "approved") {
+            mpesaMsg(
+              "✅ <strong>Payment received.</strong> M-Pesa code: <strong>" +
+                escHtml(data.mpesa_receipt || "") +
+                "</strong>",
+              "ok",
+            );
+            showToast("✅ M-Pesa payment received!", "success");
+            loadDepositHistory();
+            return;
+          }
+          if (data && data.status === "rejected") {
+            mpesaMsg(
+              "⚠️ The payment was not completed" +
+                (data.note ? " (" + escHtml(data.note) + ")" : "") +
+                ". You can try again.",
+              "err",
+            );
+            loadDepositHistory();
+            return;
+          }
+          if (Date.now() - t0 > 180000) {
+            mpesaMsg(
+              "⏳ We have not received confirmation yet. If you already paid, your deposit will update on its own. Check Deposit History in a few minutes.",
+              "wait",
+            );
+            loadDepositHistory();
+            return;
+          }
+          watchDeposit(checkoutId, t0);
+        }, 4000);
+      }
+
       document
         .getElementById("submitMpesaBtn")
         .addEventListener("click", async () => {
@@ -969,80 +1039,45 @@
             return;
           }
 
-          // Convert USD to KES (approximate — you can update this rate)
-          const KES_RATE = 130; // 1 USD ≈ 130 KES
-          const amountKES = Math.ceil(amount * KES_RATE);
-
           const btn = document.getElementById("submitMpesaBtn");
           btn.disabled = true;
           document.getElementById("mpesaBtnText").textContent =
             "Sending to your phone...";
-
-          const stkStatus = document.getElementById("stkStatus");
-          stkStatus.style.display = "block";
-          stkStatus.style.background = "rgba(245,166,35,0.08)";
-          stkStatus.style.border = "1px solid rgba(245,166,35,0.2)";
-          stkStatus.style.color = "var(--gold)";
-          stkStatus.textContent =
-            "⏳ Sending STK push to your phone... Please wait.";
+          mpesaMsg("⏳ Sending STK push to your phone... Please wait.", "wait");
 
           try {
-            const txnId = "DEP-MPESA-" + Date.now();
-
-            // Step 1: Call STK push FIRST to get the checkoutRequestId
             const { data: fnData, error: fnErr } =
               await supabase.functions.invoke("mpesa-stk-push", {
-                body: {
-                  phone: phone,
-                  amount: amountKES,
-                  accountRef: "CryptoBitPesa",
-                  userId: user.id,
-                  txnId: txnId,
-                },
+                body: { phone: phone, amountUSD: amount },
               });
-
-            if (fnErr) throw fnErr;
+            if (fnErr) {
+              let msg = fnErr.message;
+              try {
+                const j = await fnErr.context.json();
+                if (j && j.message) msg = j.message;
+              } catch (e) {}
+              throw new Error(msg);
+            }
             if (!fnData?.success)
               throw new Error(fnData?.message || "STK push failed");
 
-            // Step 2: NOW insert deposit with checkoutRequestId as reference
-            // This way the callback can always find it — no race condition
-            const { error: depErr } = await supabase.from("deposits").insert({
-              user_id: user.id,
-              txn_id: txnId,
-              method: "mpesa",
-              amount: amount,
-              reference: fnData.checkoutRequestId, // ← set immediately, callback will find it
-              status: "pending",
-              created_at: new Date().toISOString(),
-            });
-            if (depErr) throw depErr;
-
-            if (fnData?.success) {
-              stkStatus.style.background = "rgba(34,197,94,0.08)";
-              stkStatus.style.border = "1px solid rgba(34,197,94,0.2)";
-              stkStatus.style.color = "#22c55e";
-              stkStatus.innerHTML = `
-            ✅ <strong>STK Push sent!</strong><br/>
-            📱 Check your phone <strong>${phone}</strong> — you should see an M-Pesa prompt.<br/>
-            Enter your M-Pesa PIN to complete the payment of <strong>KES ${amountKES.toLocaleString()}</strong>.<br/>
-            <span style="font-size:0.78rem;color:var(--text-lo);margin-top:0.5rem;display:block;">
-              Your deposit will be confirmed automatically once payment is received.
-            </span>
-          `;
-
-              document.getElementById("depositAmount").value = "";
-              document.getElementById("mpesaPhone").value = "";
-              loadDepositHistory();
-            } else {
-              throw new Error(fnData?.message || "STK push failed");
-            }
+            mpesaMsg(
+              "📱 <strong>Check your phone</strong> (" +
+                escHtml(phone) +
+                ") and enter your M-Pesa PIN to pay <strong>KES " +
+                Number(fnData.amountKES).toLocaleString() +
+                '</strong>.<br/><span style="font-size:0.78rem;display:block;margin-top:0.5rem;">Waiting for confirmation... this page updates by itself.</span>',
+              "wait",
+            );
+            document.getElementById("depositAmount").value = "";
+            loadDepositHistory();
+            watchDeposit(fnData.checkoutRequestId, Date.now());
           } catch (err) {
-            stkStatus.style.background = "rgba(248,113,113,0.08)";
-            stkStatus.style.border = "1px solid rgba(248,113,113,0.2)";
-            stkStatus.style.color = "#f87171";
-            stkStatus.textContent =
-              "⚠️ " + (err.message || "Failed to send STK push. Try again.");
+            mpesaMsg(
+              "⚠️ " +
+                escHtml(err.message || "Failed to send STK push. Try again."),
+              "err",
+            );
             showToast("⚠️ " + (err.message || "STK push failed"));
           } finally {
             btn.disabled = false;
@@ -1142,7 +1177,7 @@
         <tr>
           <td>${new Date(d.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</td>
           <td style="text-transform:capitalize">${d.method?.replace(/_/g, " ") || "—"}</td>
-          <td style="font-family:monospace;font-size:0.78rem;color:var(--text-lo);word-break:break-all;max-width:180px">${d.reference || "—"}</td>
+          <td style="font-family:monospace;font-size:0.78rem;color:var(--text-lo);word-break:break-all;max-width:180px">${d.mpesa_receipt || d.reference || "—"}</td>
           <td style="color:#22c55e;font-weight:600">$${Number(d.amount).toFixed(2)}</td>
           <td><span class="status-badge ${statusClass[d.status] || "status-pending"}">${d.status || "pending"}</span></td>
         </tr>
@@ -1157,13 +1192,12 @@
         .addEventListener("click", async (e) => {
           e.preventDefault();
           await supabase.auth.signOut();
-          clearSessionCookies();
+          if (typeof clearSessionCookies === "function") clearSessionCookies();
           window.location.href = "login.html";
         });
 
       loadDepositHistory();
     </script>
-
     <script>
       const sidebar = document.getElementById("sidebar");
       const overlay = document.getElementById("sidebarOverlay");
