@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overview — CryptoBitPesa Admin</title><link rel="stylesheet" href="css/admin.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="js/admin-config.js"></script><script defer src="js/admin-auth.js"></script><script defer src="js/admin-overview.js"></script>
+</head><body><div id="adminApp" class="app-shell">
+<aside class="sidebar"><a class="brand" href="overview.html"><span class="brand-mark small">CBP</span><span>CryptoBitPesa<small>ADMIN CONSOLE</small></span></a>
+<nav class="nav"><a class="active" href="overview.html">Overview</a><a href="users.html">Users</a><a href="deposits.html">Deposits</a><a href="withdrawals.html">Withdrawals</a><a href="transactions.html">Transactions</a><a href="referrals.html">Referrals</a><a href="messages.html">Messages</a><a href="adjustments.html">Balance adjustments</a></nav>
+<button class="btn ghost signout">Sign out</button></aside>
+<main class="main"><header class="topbar"><div><p class="eyebrow">ADMINISTRATION</p><h1>Overview</h1></div><div class="admin-email" data-admin-email></div></header>
+<section class="stats-grid">
+<article class="stat-card"><span>Total users</span><strong id="usersCount">—</strong></article>
+<article class="stat-card"><span>Total deposits</span><strong id="depositsCount">—</strong></article>
+<article class="stat-card"><span>Pending deposits</span><strong id="pendingDeposits">—</strong></article>
+<article class="stat-card"><span>Total withdrawals</span><strong id="withdrawalsCount">—</strong></article>
+<article class="stat-card"><span>Pending withdrawals</span><strong id="pendingWithdrawals">—</strong></article>
+<article class="stat-card"><span>Total transactions</span><strong id="transactionsCount">—</strong></article>
+</section>
+<section class="panel"><div class="panel-head"><div><p class="eyebrow">LATEST RECORDS</p><h2>Recent deposits</h2></div><a class="text-link" href="deposits.html">View all</a></div>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>User ID</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead><tbody id="recentDeposits"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
+<div id="pageStatus" class="status"></div>
+</main></div></body></html>

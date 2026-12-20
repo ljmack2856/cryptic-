@@ -1,86 +1,82 @@
-// ══════════════════════════════════════════════════════
-//  SUPABASE EDGE FUNCTION: mpesa-callback
-//  Deploy to: supabase/functions/mpesa-callback/index.ts
-//  This receives payment confirmation from Safaricom
-//  and automatically approves the deposit in your DB
-// ══════════════════════════════════════════════════════
+// @ts-nocheck  (hides VS Code's red lines: Supabase runs this with Deno, which VS Code does not know)
+// Supabase Edge Function: mpesa-callback  (MegaPay webhook)
+// Place at: supabase/functions/mpesa-callback/index.ts
+// Deploy:   supabase functions deploy mpesa-callback --no-verify-jwt
+// In MegaPay dashboard (Account/API Settings) set the webhook URL to:
+//   https://xbazuosvlggtolahgcjv.supabase.co/functions/v1/mpesa-callback?token=YOUR_CALLBACK_TOKEN
+//
+// MegaPay does not sign callbacks, so a success is never trusted on its own:
+// we ask MegaPay's transactionstatus endpoint to confirm it before approving.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-serve(async (req) => {
-  try {
-    const body = await req.json()
+const env = (k: string, d = "") => Deno.env.get(k) ?? d;
+const ok = () => new Response(JSON.stringify({ success: true }), {
+  headers: { "Content-Type": "application/json" },
+});
 
-    // Safaricom sends callback to this URL
-    const stk = body?.Body?.stkCallback
-    if (!stk) {
-      return new Response('OK', { status: 200 })
+Deno.serve(async (req: Request) => {
+  const url = new URL(req.url);
+  const expected = env("CALLBACK_TOKEN");
+  if (!expected || url.searchParams.get("token") !== expected) return new Response("no", { status: 403 });
+
+  const cb = await req.json().catch(() => null);
+  if (!cb) return ok();
+  const ref = String(cb.TransactionReference ?? "");
+  const pid = String(cb.TransactionID ?? "");
+  console.log("megapay callback", JSON.stringify(cb));
+  if (!ref && !pid) return ok();
+
+  const supa = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
+    auth: { persistSession: false },
+  });
+
+  // Find our deposit by our reference, or by MegaPay's id
+  const filters = [ref && `reference.eq.${ref}`, pid && `provider_request_id.eq.${pid}`].filter(Boolean).join(",");
+  const { data: dep } = await supa.from("deposits").select("*").or(filters).limit(1).maybeSingle();
+  if (!dep || dep.status !== "pending") return ok(); // unknown or already handled (callbacks can repeat)
+
+  if (Number(cb.ResponseCode) === 0) {
+    // Double-check with MegaPay before crediting anyone
+    let s: any = {};
+    try {
+      const r = await fetch("https://megapay.co.ke/backend/v1/transactionstatus", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          api_key: env("MEGAPAY_API_KEY"),
+          email: env("MEGAPAY_EMAIL"),
+          transaction_request_id: dep.provider_request_id || pid,
+        }),
+      });
+      s = await r.json().catch(() => ({}));
+      console.log("megapay status", r.status, JSON.stringify(s));
+    } catch (e) {
+      console.error("status check failed", String(e));
     }
 
-    const resultCode    = stk.ResultCode        // 0 = success
-    const checkoutId    = stk.CheckoutRequestID
-    const merchantReqId = stk.MerchantRequestID
+    const done = String(s.TransactionStatus ?? "").toLowerCase() === "completed" || String(s.ResultCode) === "0";
+    const receipt = String(s.TransactionReceipt || cb.TransactionReceipt || "");
+    const paid = Number(s.TransactionAmount ?? NaN);
+    const refOk = !s.TransactionReference || String(s.TransactionReference) === dep.reference;
 
-    // Initialize Supabase with service role (can bypass RLS)
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    )
-
-    if (resultCode === 0) {
-      // Payment successful — extract details
-      const items = stk.CallbackMetadata?.Item || []
-      const get   = (name: string) => items.find((i: any) => i.Name === name)?.Value
-
-      const amount      = get('Amount')
-      const mpesaRef    = get('MpesaReceiptNumber')
-      const phone       = get('PhoneNumber')
-      const paidAt      = get('TransactionDate')
-
-      // Find the pending deposit matching this checkout request
-      const { data: deposit } = await supabase
-        .from('deposits')
-        .select('id, user_id, amount')
-        .eq('reference', checkoutId)   // we store checkoutId as reference
-        .eq('status', 'pending')
-        .single()
-
-      if (deposit) {
-        // Update deposit to approved
-        await supabase.from('deposits').update({
-          status:      'approved',
-          reference:   mpesaRef,       // replace temp ref with actual M-Pesa receipt
-          reviewed_at: new Date().toISOString(),
-        }).eq('id', deposit.id)
-
-        // The on_deposit_approved trigger will automatically:
-        // - Update user's main_balance
-        // - Create a transaction record
-        // - Credit referral bonus if applicable
-      }
-
+    if (done && receipt && refOk && paid >= Number(dep.amount_kes)) {
+      await supa
+        .from("deposits")
+        .update({ status: "approved", mpesa_receipt: receipt })
+        .eq("txn_id", dep.txn_id)
+        .eq("status", "pending"); // only one callback can flip pending -> approved
     } else {
-      // Payment failed — mark deposit as rejected
-      const { data: deposit } = await supabase
-        .from('deposits')
-        .select('id')
-        .eq('reference', checkoutId)
-        .eq('status', 'pending')
-        .single()
-
-      if (deposit) {
-        await supabase.from('deposits').update({
-          status: 'rejected',
-          reviewed_at: new Date().toISOString(),
-        }).eq('id', deposit.id)
-      }
+      console.error("could not confirm payment", dep.reference, done, receipt, paid, dep.amount_kes);
+      await supa.from("deposits").update({ note: "Payment not confirmed by MegaPay: check manually" }).eq("txn_id", dep.txn_id).eq("status", "pending");
     }
-
-    return new Response('OK', { status: 200 })
-
-  } catch (err) {
-    console.error('Callback error:', err)
-    return new Response('OK', { status: 200 }) // Always return 200 to Safaricom
+  } else {
+    // cancelled, wrong PIN, not enough balance, timeout...
+    await supa
+      .from("deposits")
+      .update({ status: "rejected", note: String(cb.ResponseDescription ?? "Payment failed").slice(0, 200) })
+      .eq("txn_id", dep.txn_id)
+      .eq("status", "pending");
   }
-})
+  return ok();
+});
